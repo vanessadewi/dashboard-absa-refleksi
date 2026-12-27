@@ -2,17 +2,11 @@
 {% extends "base.html" %}
 
 {% block content %}
-
-{# =========================================================
-   HEADER
-   ========================================================= #}
 <div class="page-heading">
     <div>
         <div class="eyebrow">TINDAK LANJUT HASIL ANALISIS</div>
         <h1>Rekomendasi Pembelajaran</h1>
-        <p>
-            {{ session.title }} · Berdasarkan hasil inferensi sesi ini
-        </p>
+        <p>{{ session.title }} · Berdasarkan hasil inferensi sesi ini</p>
     </div>
 
     <a class="btn btn-outline-secondary"
@@ -21,43 +15,35 @@
     </a>
 </div>
 
-
-{# =========================================================
-   CATATAN METODOLOGIS
-   ========================================================= #}
 <div class="section-card mb-4">
     <div class="d-flex align-items-start gap-3">
         <span class="metric-icon blue">ⓘ</span>
+
         <div>
-            <h2>Perhatikan sebelum menggunakan rekomendasi</h2>
+            <h2>Batas penggunaan rekomendasi</h2>
+
             <p class="mb-0">
-                Rekomendasi pada halaman ini merupakan draf awal yang disusun
-                berdasarkan distribusi prediksi biner SVM (Positif dan Negatif)
-                serta contoh jawaban asli yang dipilih dari hasil prediksi.
-                Halaman ini tidak memuat distribusi anotasi manual atau shortlist
-                bukti terverifikasi dari berkas audit notebook. Hasil analisis
-                tidak membuktikan hubungan sebab-akibat maupun efektivitas metode
-                pembelajaran; guru atau peneliti perlu memeriksa jawaban asli,
-                alasan anotasi manual, dan konteks pembelajaran sebelum menetapkan
-                tindakan.
+                Rekomendasi pada halaman ini merupakan draf otomatis yang disusun
+                hanya berdasarkan prediksi sentimen biner SVM (Positif dan Negatif)
+                serta contoh jawaban dari hasil inferensi sesi ini. Prediksi SVM
+                bukan anotasi manual, bukan ukuran akurasi model, dan tidak
+                membuktikan kepuasan, pemahaman, penyebab, atau efektivitas
+                pembelajaran. Contoh jawaban dipilih untuk membantu peninjauan dan
+                belum diverifikasi secara manual. Guru atau peneliti perlu membaca
+                konteks jawaban sebelum menggunakan atau menetapkan tindakan.
             </p>
         </div>
     </div>
 </div>
 
-
-{# =========================================================
-   RINGKASAN REKOMENDASI
-   ========================================================= #}
 <div class="section-head mb-3">
     <div>
         <h2>Ringkasan hasil</h2>
-        <p>Gambaran umum aspek yang telah dianalisis.</p>
+        <p>Gambaran umum pasangan jawaban–aspek pada sesi analisis ini.</p>
     </div>
 </div>
 
 <div class="row g-3 mb-4">
-
     <div class="col-md-4 col-6">
         <div class="metric-card h-100">
             <div class="metric-label">Aspek yang ditinjau</div>
@@ -84,34 +70,28 @@
         <div class="metric-card h-100">
             <div class="metric-label">Status rekomendasi</div>
             <div class="metric-value" style="font-size:1.2rem">
-                Draf untuk ditinjau
+                Draf otomatis
             </div>
             <div class="metric-note">
-                Belum menjadi keputusan pembelajaran
+                Memerlukan peninjauan guru atau peneliti
             </div>
         </div>
     </div>
-
 </div>
 
-
-{# =========================================================
-   REKOMENDASI PER ASPEK
-   ========================================================= #}
 <div class="section-head mb-3">
     <div>
         <h2>Rekomendasi berdasarkan aspek</h2>
         <p>
-            Tinjau temuan dan draf tindakan untuk setiap aspek pembelajaran.
+            Distribusi prediksi, kecenderungan, contoh jawaban,
+            dan draf tindak lanjut.
         </p>
     </div>
 </div>
 
 {% for card in cards %}
-
 <section class="section-card mb-3">
 
-    {# Judul aspek #}
     <div class="section-head">
         <div>
             <div class="eyebrow">ASPEK {{ loop.index }}</div>
@@ -123,10 +103,7 @@
         </span>
     </div>
 
-
-    {# Distribusi sentimen #}
     {% if card.total %}
-
     <div class="mb-3">
         <h3 class="h6 mb-2">Distribusi prediksi sentimen SVM</h3>
 
@@ -135,57 +112,50 @@
                 <div class="mini-stat h-100">
                     <small>Positif</small>
                     <b>{{ card.positive }}</b>
+                    <small>
+                        {{ "%.1f"|format(card.positive_pct) }}%
+                    </small>
                 </div>
             </div>
+
             <div class="col-6">
                 <div class="mini-stat h-100">
                     <small>Negatif</small>
                     <b>{{ card.negative }}</b>
+                    <small>
+                        {{ "%.1f"|format(card.negative_pct) }}%
+                    </small>
                 </div>
             </div>
         </div>
 
         <p class="text-muted small mt-2 mb-0">
-            SVM pada penelitian ini hanya menghasilkan dua kelas tersebut.
-            Angka merupakan prediksi model, bukan anotasi manual dan bukan
-            ukuran akurasi model.
+            Persentase dihitung dari pasangan yang memperoleh prediksi
+            Positif atau Negatif. Label ini merupakan keluaran model,
+            bukan anotasi manual.
         </p>
     </div>
 
     {% else %}
-
     <div class="alert alert-light border">
-        Belum terdapat pasangan jawaban–aspek untuk aspek ini pada sesi
-        analisis yang sedang ditinjau.
+        Belum terdapat pasangan jawaban–aspek untuk aspek ini
+        pada sesi analisis.
     </div>
-
     {% endif %}
-
 
     <div class="divider my-3"></div>
 
-
-    {# Dasar rekomendasi #}
     <div class="mb-3">
-        <h3 class="h6">Temuan dan dasar rekomendasi</h3>
-        <p class="mb-0">
-            {{ card.rationale }}
-        </p>
+        <h3 class="h6">Temuan berdasarkan prediksi</h3>
+        <p class="mb-0">{{ card.rationale }}</p>
     </div>
 
-
-    {# Rekomendasi #}
     <div class="mb-3">
         <h3 class="h6">Draf tindakan pembelajaran</h3>
-        <p class="mb-0">
-            {{ card.recommendation }}
-        </p>
+        <p class="mb-0">{{ card.recommendation }}</p>
     </div>
 
-
-    {# Bukti jawaban #}
     {% if card.evidence %}
-
     <details class="mt-3">
         <summary class="fw-semibold">
             Lihat contoh jawaban berdasarkan prediksi (maksimal 4)
@@ -193,54 +163,55 @@
 
         <div class="mt-3">
             <p class="text-muted small">
-                Contoh berikut dipilih dari jawaban dengan prediksi Negatif
-                dan Positif (maksimal dua dari setiap kelas). Contoh ini bukan
-                shortlist bukti manual dari audit notebook dan belum dinyatakan
-                sebagai kutipan utama penelitian. Periksa teks asli, label,
-                alasan anotasi manual, serta konteksnya sebelum menggunakannya.
+                Contoh dipilih secara terpisah dari masing-masing kelas
+                prediksi, maksimal dua jawaban per kelas. Pemilihan ini
+                bukan validasi manual dan tidak menjamin bahwa cuplikan
+                merupakan jawaban paling representatif. Periksa teks dan
+                konteks aslinya sebelum menggunakannya sebagai dasar keputusan.
             </p>
 
             <ul class="mb-0">
                 {% for item in card.evidence %}
-                <li class="mb-2">{{ item }}</li>
+                <li class="mb-3">
+                    <span class="status-tag">
+                        Prediksi {{ item.label }}
+                    </span>
+
+                    <div class="mt-1">{{ item.text }}</div>
+                </li>
                 {% endfor %}
             </ul>
         </div>
     </details>
 
     {% elif card.total %}
-
     <p class="text-muted small mt-3 mb-0">
-        Cuplikan jawaban belum tersedia pada berkas hasil. Periksa data
-        sumber sebelum menggunakan rekomendasi ini.
+        Cuplikan jawaban tidak tersedia pada hasil inferensi sesi ini.
     </p>
-
     {% endif %}
 
 </section>
 
 {% else %}
-
 <div class="section-card">
     <div class="empty-state">
         Belum tersedia rekomendasi untuk sesi analisis ini.
     </div>
 </div>
-
 {% endfor %}
 
-
-{# =========================================================
-   BATAS PENGGUNAAN
-   ========================================================= #}
 <div class="method-note mt-4">
-    <b>Batas penggunaan rekomendasi:</b>
-    Sistem hanya membuat draf berdasarkan perbandingan jumlah prediksi
-    Positif dan Negatif. Dashboard tidak membaca lembar `Sintesis_Rekomendasi`
-    atau `Bukti_Terpilih` dari `audit_bukti_rekomendasi.xlsx`; kedua keluaran
-    notebook tersebut tetap memerlukan pemeriksaan dan pengisian peneliti.
-    Rekomendasi sebaiknya diperlakukan sebagai bahan pertimbangan, bukan
-    keputusan yang harus diikuti secara langsung.
+    <b>Catatan metodologis:</b>
+
+    Sistem menyusun draf tindakan berdasarkan karakteristik lima aspek
+    dan menggunakan distribusi prediksi SVM untuk menggambarkan
+    kecenderungan klasifikasi. Dominasi salah satu kelas tidak digunakan
+    sebagai bukti sebab atau dasar tunggal untuk menetapkan tindakan.
+    Dashboard tidak menggunakan anotasi manual maupun lembar sintesis
+    dari notebook lokal; seluruh angka dan contoh pada halaman ini berasal
+    dari file yang dianalisis dalam sesi dashboard tersebut. Rekomendasi
+    perlu ditinjau berdasarkan teks asli dan konteks pembelajaran
+    sebelum diterapkan.
 </div>
 
 {% endblock %}
