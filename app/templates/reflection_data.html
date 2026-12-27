@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Kelola Data Refleksi{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">DATA REFLEKSI</div><h1>Kelola Jawaban Siswa</h1><p>{{ session.title }} · {{ rows|length }} jawaban tersimpan</p></div><a class="btn btn-outline-secondary" href="{{ url_for('main.session_detail', session_id=session.id) }}">Kembali ke hasil</a></div>
+<div class="alert alert-warning">Mengubah atau menghapus jawaban akan menyimpan data sumber dan menjalankan ulang inferensi LDA–SVM. Pastikan perubahan sesuai data asli dan kebijakan penelitian.</div>
+<div class="section-card mb-4"><h2 class="h5 mb-3">Tambah jawaban refleksi</h2>
+<form method="post" class="row g-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="add">
+{% for field, label in [('ID_Jawaban','ID Jawaban'),('ID_Siswa','ID Siswa'),('Kelas','Kelas'),('Materi Pertemuan','Materi Pertemuan'),('Jenis_Pertanyaan','Jenis Pertanyaan')] %}
+<div class="col-md-4"><label class="form-label">{{ label }}</label><input class="form-control" name="{{ field }}" required></div>{% endfor %}
+<div class="col-12"><label class="form-label">Jawaban</label><textarea class="form-control" name="Jawaban" rows="2" required></textarea></div>
+<div class="col-12"><button class="btn btn-primary">Tambah dan analisis ulang</button></div></form></div>
+{% for row in rows %}
+<div class="section-card mb-3"><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="update"><input type="hidden" name="row_id" value="{{ row['ID_Jawaban'] }}">
+<div class="d-flex justify-content-between align-items-center mb-2"><b>{{ row['ID_Jawaban'] }}</b><button class="btn btn-sm btn-primary">Simpan perubahan & analisis ulang</button></div>
+<div class="row g-2">
+{% for field, label in [('ID_Jawaban','ID Jawaban'),('ID_Siswa','ID Siswa'),('Kelas','Kelas'),('Materi Pertemuan','Materi Pertemuan'),('Jenis_Pertanyaan','Jenis Pertanyaan')] %}
+<div class="col-md-4"><label class="form-label small">{{ label }}</label><input class="form-control form-control-sm" name="{{ field }}" value="{{ row[field] }}" required></div>{% endfor %}
+<div class="col-12"><label class="form-label small">Jawaban</label><textarea class="form-control" name="Jawaban" rows="2" required>{{ row['Jawaban'] }}</textarea></div></div></form>
+<form method="post" class="mt-2" onsubmit="return confirm('Hapus jawaban {{ row['ID_Jawaban']|e }}? Hasil analisis akan dihitung ulang.');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="row_id" value="{{ row['ID_Jawaban'] }}"><button class="btn btn-sm btn-outline-danger">Hapus jawaban</button></form></div>
+{% else %}<div class="section-card text-muted">Belum ada jawaban dalam sesi ini.</div>{% endfor %}
+{% endblock %}

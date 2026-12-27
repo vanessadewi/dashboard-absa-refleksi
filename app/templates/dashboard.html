@@ -1,0 +1,427 @@
+
+{% extends "base.html" %}
+
+{% block title %}Ringkasan Pembelajaran · ABSA{% endblock %}
+
+{% block content %}
+
+<!-- PAGE HEADER -->
+<div class="page-heading">
+    <div>
+        <div class="eyebrow">RINGKASAN PEMBELAJARAN</div>
+        <h1>Ringkasan Dashboard</h1>
+        <p>
+            Lihat gambaran data refleksi siswa dan perkembangan
+            proses analisis pembelajaran Informatika.
+        </p>
+    </div>
+
+    <a class="btn btn-primary btn-lg"
+       href="{{ url_for('main.upload') }}">
+        ＋ Unggah Data Refleksi
+    </a>
+</div>
+
+
+<!-- INTRODUCTION -->
+<div class="section-card mb-4">
+    <div class="section-head">
+        <div>
+            <h2>Selamat datang di Dashboard ABSA</h2>
+            <p>
+                Dashboard ini membantu memahami tanggapan siswa
+                berdasarkan lima aspek pembelajaran Informatika.
+            </p>
+        </div>
+    </div>
+
+    <div class="info-box">
+        <span class="info-icon">ⓘ</span>
+        <div>
+            <b>Apa yang dapat dilakukan melalui dashboard ini?</b>
+            <p>
+                Unggah data refleksi, lihat hasil pengelompokan
+                aspek pembelajaran, pahami kecenderungan sentimen,
+                dan temukan saran perbaikan berdasarkan hasil analisis.
+            </p>
+        </div>
+    </div>
+</div>
+
+
+<!-- SUMMARY METRICS -->
+<div class="section-card mb-4">
+
+    <div class="section-head">
+        <div>
+            <h2>Gambaran Aktivitas Analisis</h2>
+            <p>
+                Ringkasan aktivitas pemrosesan data pada akun ini.
+            </p>
+        </div>
+    </div>
+
+    <div class="row g-3">
+
+        <div class="col-md-4">
+            <div class="metric-card">
+                <span class="metric-icon blue">▤</span>
+
+                <div class="metric-label">
+                    Sesi analisis
+                </div>
+
+                <div class="metric-value">
+                    {{ session_count }}
+                </div>
+
+                <div class="metric-note">
+                    Jumlah sesi analisis yang tercatat
+                </div>
+            </div>
+        </div>
+
+
+        <div class="col-md-4">
+            <div class="metric-card">
+                <span class="metric-icon violet">▥</span>
+
+                <div class="metric-label">
+                    Hasil pasangan jawaban–aspek
+                </div>
+
+                <div class="metric-value">
+                    {{ total_rows }}
+                </div>
+
+                <div class="metric-note">
+                    Jumlah hasil pada sesi terbaru
+                </div>
+            </div>
+        </div>
+
+
+        <div class="col-md-4">
+            <div class="metric-card">
+                <span class="metric-icon green">✓</span>
+
+                <div class="metric-label">
+                    Analisis berhasil
+                </div>
+
+                <div class="metric-value">
+                    {{ completed }}
+                </div>
+
+                <div class="metric-note">
+                    Sesi yang telah menyelesaikan proses analisis
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+
+<!-- FIVE LEARNING ASPECTS -->
+<div class="section-card mb-4">
+
+    <div class="section-head">
+        <div>
+            <h2>Lima Bagian Pembelajaran yang Dianalisis</h2>
+            <p>
+                Jawaban siswa dikelompokkan untuk memahami
+                berbagai pengalaman selama pembelajaran Informatika.
+            </p>
+        </div>
+    </div>
+
+    <div class="row g-3">
+
+        <div class="col-md-6">
+            <div class="info-box h-100">
+                <span class="info-icon">01</span>
+                <div>
+                    <b>Pemahaman Materi Informatika</b>
+                    <p>
+                        Tanggapan siswa mengenai pemahaman
+                        terhadap materi dan konsep Informatika.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="col-md-6">
+            <div class="info-box h-100">
+                <span class="info-icon">02</span>
+                <div>
+                    <b>Respons Afektif terhadap Pembelajaran</b>
+                    <p>
+                        Perasaan dan pengalaman siswa selama
+                        mengikuti pembelajaran.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="col-md-6">
+            <div class="info-box h-100">
+                <span class="info-icon">03</span>
+                <div>
+                    <b>Faktor Pendukung dan Penghambat Pembelajaran</b>
+                    <p>
+                        Hal-hal yang membantu atau menyulitkan
+                        siswa selama proses belajar.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="col-md-6">
+            <div class="info-box h-100">
+                <span class="info-icon">04</span>
+                <div>
+                    <b>Kejelasan Penyampaian Materi</b>
+                    <p>
+                        Tanggapan siswa mengenai cara penyampaian
+                        dan penjelasan materi pembelajaran.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="col-md-6">
+            <div class="info-box h-100">
+                <span class="info-icon">05</span>
+                <div>
+                    <b>Kolaborasi Siswa</b>
+                    <p>
+                        Pengalaman siswa dalam bekerja sama,
+                        berdiskusi, dan menyelesaikan kegiatan kelompok.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+
+<!-- ANALYSIS PROCESS -->
+<div class="section-card mb-4">
+
+    <div class="section-head">
+        <div>
+            <h2>Bagaimana Analisis Dilakukan?</h2>
+            <p>
+                Tahapan yang digunakan untuk mengolah jawaban
+                refleksi siswa menjadi hasil analisis.
+            </p>
+        </div>
+
+        <span class="status-tag">
+            LDA · K=9 · SVM
+        </span>
+    </div>
+
+
+    <div class="workflow">
+
+        <div class="workflow-step">
+            <b>01</b>
+            <strong>Data Refleksi</strong>
+            <small>
+                Mengunggah dan memilih kolom jawaban siswa
+            </small>
+        </div>
+
+        <i>→</i>
+
+        <div class="workflow-step">
+            <b>02</b>
+            <strong>Pembersihan Teks</strong>
+            <small>
+                Mempersiapkan teks untuk dianalisis
+            </small>
+        </div>
+
+        <i>→</i>
+
+        <div class="workflow-step">
+            <b>03</b>
+            <strong>Pengelompokan Aspek</strong>
+            <small>
+                Mengidentifikasi topik menggunakan LDA
+            </small>
+        </div>
+
+        <i>→</i>
+
+        <div class="workflow-step">
+            <b>04</b>
+            <strong>Analisis Sentimen</strong>
+            <small>
+                Mengelompokkan sentimen menggunakan SVM
+            </small>
+        </div>
+
+    </div>
+
+    <div class="method-note mt-3">
+        <b>Informasi metode:</b>
+        Pengelompokan topik menggunakan Latent Dirichlet Allocation
+        (LDA) dengan sembilan topik. Topik kemudian dipetakan
+        ke aspek penelitian, sedangkan klasifikasi sentimen
+        dilakukan menggunakan Support Vector Machine (SVM).
+    </div>
+
+</div>
+
+
+<!-- ANALYSIS HISTORY -->
+<div class="section-card" id="riwayat">
+
+    <div class="section-head">
+        <div>
+            <h2>Riwayat Analisis</h2>
+            <p>
+                Lihat kembali data dan hasil analisis
+                yang pernah dilakukan melalui akun ini.
+            </p>
+        </div>
+
+        <a href="{{ url_for('main.upload') }}"
+           class="text-link">
+            ＋ Analisis Baru
+        </a>
+    </div>
+
+
+    <div class="table-responsive">
+
+        <table class="table align-middle">
+
+            <thead>
+                <tr>
+                    <th>Nama Analisis</th>
+                    <th>File Data</th>
+                    <th>Jumlah Hasil</th>
+                    <th>Status Proses</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+
+
+            <tbody>
+
+                {% for s in sessions %}
+
+                <tr>
+
+                    <td>
+                        <b>{{ s.title }}</b>
+
+                        <small class="d-block text-muted">
+                            {{ s.created_at.strftime('%d %b %Y, %H:%M') if s.created_at else '' }}
+                        </small>
+                    </td>
+
+
+                    <td>
+                        {{ s.source_filename }}
+                    </td>
+
+
+                    <td>
+                        {{ s.row_count }}
+                    </td>
+
+
+                    <td>
+
+                        {% if s.status == 'inferred' %}
+
+                            <span class="status-tag success">
+                                Analisis selesai
+                            </span>
+
+                        {% elif s.status == 'validated_waiting_model' %}
+
+                            <span class="status-tag warning">
+                                Menunggu model
+                            </span>
+
+                        {% else %}
+
+                            <span class="status-tag">
+                                {{ s.status }}
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+
+
+                    <td class="history-action-cell">
+                        <div class="history-actions">
+                            <a class="history-action history-action-primary" href="{{ url_for('main.session_detail', session_id=s.id) }}">
+                                Buka hasil
+                            </a>
+                            <a class="history-action" href="{{ url_for('main.edit_session', session_id=s.id) }}">
+                                Edit nama
+                            </a>
+                            <a class="history-action" href="{{ url_for('main.reflection_data', session_id=s.id) }}">
+                                Kelola data
+                            </a>
+                            <form method="post" action="{{ url_for('main.delete_session', session_id=s.id) }}"
+                                  onsubmit="return confirm('Hapus sesi beserta data refleksi dan hasil analisisnya secara permanen?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="history-action history-action-danger">Hapus</button>
+                            </form>
+                        </div>
+                    </td>
+
+                </tr>
+
+
+                {% else %}
+
+                <tr>
+                    <td colspan="5" class="empty-state">
+                        <div class="mb-2">Belum ada data analisis.</div>
+
+                        <small>
+                            Unggah data refleksi siswa untuk
+                            memulai proses analisis.
+                        </small>
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+
+<!-- METHODOLOGY NOTE -->
+<div class="method-note mt-3">
+
+    <b>Catatan penting:</b>
+
+    Hasil klasifikasi pada data baru merupakan prediksi model,
+    bukan ukuran performa model. Evaluasi performa hanya
+    ditampilkan apabila tersedia data label acuan dan
+    skema evaluasi yang sesuai.
+
+</div>
+
+{% endblock %}

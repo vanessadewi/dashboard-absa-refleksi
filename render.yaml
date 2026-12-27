@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: dashboard-absa-refleksi
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -c gunicorn.conf.py run:app
+    healthCheckPath: /login
+    disk:
+      name: absa-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        value: sqlite:////var/data/dashboard_absa.db
+      - key: UPLOAD_FOLDER
+        value: /var/data/uploads
+      - key: COOKIE_SECURE
+        value: "true"

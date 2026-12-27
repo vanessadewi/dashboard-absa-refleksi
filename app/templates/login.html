@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Masuk · Refleksi Pembelajaran Informatika{% endblock %}
+
+{% block content %}
+<div class="login-page">
+    <div class="login-showcase">
+        <div class="login-brand">
+            <span class="login-brand-mark"><i class="bi bi-journal-check"></i></span>
+            <span>
+                <b>Ruang Refleksi</b>
+                <small>Pembelajaran Informatika</small>
+            </span>
+        </div>
+
+        <div class="login-showcase-copy">
+            <span class="login-kicker">PENDAMPING REFLEKSI PEMBELAJARAN</span>
+            <h1>Dengarkan pengalaman siswa. Rencanakan pembelajaran yang lebih baik.</h1>
+            <p>
+                Baca tanggapan siswa, kenali bagian pembelajaran yang perlu
+                diperhatikan, dan gunakan hasilnya sebagai bahan pertimbangan
+                untuk menyusun perbaikan aktivitas belajar Informatika.
+            </p>
+        </div>
+
+        <div class="login-benefits">
+            <div><i class="bi bi-chat-square-heart"></i><span>Memahami pengalaman siswa</span></div>
+            <div><i class="bi bi-list-check"></i><span>Melihat lima aspek pembelajaran</span></div>
+            <div><i class="bi bi-lightbulb"></i><span>Menemukan saran tindak lanjut</span></div>
+        </div>
+
+        <div class="login-footer-note">
+            Ruang bantu refleksi bagi guru · Bukan pengganti pertimbangan profesional guru
+        </div>
+    </div>
+
+    <div class="login-panel">
+        <div class="login-form-wrap">
+            <div class="login-mobile-brand">
+                <span class="login-brand-mark"><i class="bi bi-journal-check"></i></span>
+                <b>Ruang Refleksi</b>
+            </div>
+
+            <span class="login-kicker">SELAMAT DATANG</span>
+            <h2>Masuk ke akun Anda</h2>
+            <p class="login-subtitle">Gunakan akun yang telah diberikan oleh administrator.</p>
+
+            <form method="post" class="login-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="mb-3">
+                    <label class="form-label" for="username">Nama pengguna</label>
+                    <div class="login-input-wrap">
+                        <i class="bi bi-person"></i>
+                        <input id="username" class="form-control" name="username"
+                               autocomplete="username" placeholder="Masukkan nama pengguna" required autofocus>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label" for="password">Kata sandi</label>
+                    <div class="login-input-wrap">
+                        <i class="bi bi-lock"></i>
+                        <input id="password" class="form-control" type="password" name="password"
+                               autocomplete="current-password" placeholder="Masukkan kata sandi" required>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary login-submit" type="submit">
+                    Masuk <i class="bi bi-arrow-right"></i>
+                </button>
+            </form>
+
+            {% if needs_setup %}
+            <div class="alert alert-info mt-4 mb-0">
+                Belum ada akun administrator.
+                <a href="{{ url_for('main.setup_admin') }}" class="alert-link">Buat akun admin pertama</a>.
+            </div>
+            {% endif %}
+
+            <div class="login-security">
+                <i class="bi bi-shield-lock"></i>
+                <span>Akses hanya untuk pengguna yang memiliki akun.</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

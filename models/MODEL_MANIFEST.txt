@@ -1,0 +1,30 @@
+Artefak model dashboard ABSA — diselaraskan secara struktural dengan notebook
+ABSA_refleksi_FINALISASI_REVISI_AUDIT.ipynb.
+
+Pemeriksaan struktur:
+- LDA: K_FINAL=9; model memiliki 9 komponen.
+- Vectorizer LDA: CountVectorizer, tokenisasi str.split, lowercase=False,
+  min_df=1, max_df=1.0, ngram_range=(1,1).
+- SVM: Pipeline berisi TF-IDF dan SVC linear.
+- Kelas SVM: Negatif dan Positif (biner).
+- TF-IDF: ngram_range=(1,2), min_df=2, max_df=0.95,
+  sublinear_tf=True; SVC C=10, class_weight=balanced.
+- Preprocessing dashboard mengikuti clean_text, normalisasi token,
+  stopword Sastrawi dengan negasi dipertahankan, dan stemming Sastrawi.
+- Pemetaan topik menggunakan threshold 0.20; topik internal indeks 4
+  (T5) tidak dipetakan otomatis.
+
+SHA-256:
+model_lda.joblib 1848a89afafad41783fa51f162624c09cdfba1f6077caa9bc2cc7f8142b34c1b
+model_svm.joblib f6d5e81b0647dcdfb41391fce53d54d85b8380fed845088949b8a52830585bc2
+
+Catatan provenance:
+Struktur dan konfigurasi artefak telah diperiksa. Hash ini mengidentifikasi
+berkas yang disertakan dalam paket ini, tetapi tidak membuktikan bahwa
+berkas tersebut dihasilkan oleh eksekusi notebook revisi tertentu. Untuk
+jaminan asal-usul, bandingkan hash dengan berkas model yang diekspor ulang
+dari eksekusi final notebook.
+
+Lingkungan serialisasi artefak yang terdeteksi: scikit-learn 1.9.1.
+Gunakan versi yang dipatok pada requirements.txt agar kompatibilitas
+pickle/joblib terjaga.

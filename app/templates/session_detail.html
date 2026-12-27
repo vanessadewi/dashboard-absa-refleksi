@@ -1,0 +1,371 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+{# =========================================================
+   HEADER HALAMAN
+   ========================================================= #}
+<div class="page-heading">
+    <div>
+        <div class="eyebrow">HASIL ANALISIS</div>
+        <h1>{{ session.title }}</h1>
+        <p>
+            File sumber: {{ session.source_filename }}
+            {% if session.created_at %}
+                · {{ session.created_at.strftime('%d %B %Y, %H:%M') }}
+            {% endif %}
+        </p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" href="{{ url_for('main.analysis_history') }}">Riwayat</a>
+        <a class="btn btn-outline-primary" href="{{ url_for('main.edit_session', session_id=session.id) }}">Edit nama</a>
+        <a class="btn btn-outline-primary" href="{{ url_for('main.reflection_data', session_id=session.id) }}">Kelola data refleksi</a>
+        <div class="section-card mb-3">
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        <b class="me-2">Berkas sesi:</b>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('main.download_session_file', session_id=session.id, kind='reflections') }}">Data refleksi CSV</a>
+        {% if session.status == 'inferred' %}
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('main.download_session_file', session_id=session.id, kind='unassigned') }}">Data tidak terpetakan</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('main.download_session_file', session_id=session.id, kind='placeholders') }}">Placeholder</a>
+        {% endif %}
+    </div>
+</div>
+
+{% if session.status == 'inferred' %}
+        <a class="btn btn-outline-success" href="{{ url_for('main.download_session_file', session_id=session.id, kind='results') }}">Unduh hasil CSV</a>
+        {% endif %}
+        <form method="post" action="{{ url_for('main.rerun_analysis', session_id=session.id) }}" onsubmit="return confirm('Jalankan ulang analisis dari data refleksi tersimpan?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-outline-secondary" type="submit">Analisis ulang</button>
+        </form>
+        {% if session.status == 'inferred' %}
+        <form method="post" action="{{ url_for('main.delete_analysis_results', session_id=session.id) }}" onsubmit="return confirm('Hapus hasil analisis tetapi pertahankan data refleksi?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-outline-danger" type="submit">Hapus hasil saja</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{{ url_for('main.delete_session', session_id=session.id) }}" onsubmit="return confirm('Hapus sesi, data refleksi, dan seluruh hasil analisis secara permanen?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-outline-danger" type="submit">Hapus sesi</button>
+        </form>
+    </div>
+</div>
+
+
+{# =========================================================
+   STATUS ANALISIS
+   ========================================================= #}
+{% if session.status == 'inferred' %}
+
+<div class="section-card mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <span class="status-tag success">Analisis selesai</span>
+            <h2 class="mt-2 mb-1">Hasil analisis tersedia</h2>
+            <p class="text-muted mb-0">
+                Data telah diproses untuk mengidentifikasi aspek pembelajaran
+                dan menghasilkan prediksi sentimen.
+            </p>
+        </div>
+
+        <a class="btn btn-primary"
+           href="{{ url_for('main.recommendations', session_id=session.id) }}">
+            ✦ Lihat rekomendasi pembelajaran
+        </a>
+    </div>
+</div>
+
+{% elif session.status == 'validated_waiting_model' %}
+
+<div class="alert alert-warning">
+    <strong>Analisis belum dijalankan.</strong>
+    <p class="mb-0">
+        Data berhasil dinormalisasi, tetapi artefak model LDA/SVM belum
+        tersedia. Hasil identifikasi aspek dan prediksi sentimen belum dapat
+        ditampilkan.
+    </p>
+</div>
+
+{% else %}
+
+<div class="alert alert-info">
+    <strong>Status sesi:</strong> {{ session.status }}
+</div>
+
+{% endif %}
+
+
+{# =========================================================
+   RINGKASAN DATA
+   ========================================================= #}
+<div class="section-head mb-3">
+    <div>
+        <h2>Ringkasan data</h2>
+        <p>Gambaran jumlah data yang diproses dalam sesi analisis ini.</p>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-3 col-6">
+        <div class="metric-card h-100">
+            <div class="metric-label">Baris hasil</div>
+            <div class="metric-value">{{ session.row_count }}</div>
+            <div class="metric-note">
+                Seluruh baris keluaran yang tersimpan
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3 col-6">
+        <div class="metric-card h-100">
+            <div class="metric-label">Jawaban mentah</div>
+            <div class="metric-value">
+                {{ summary.get('raw_rows', summary.get('rows', 0)) }}
+            </div>
+            <div class="metric-note">
+                Jumlah jawaban sebelum pemetaan aspek
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3 col-6">
+        <div class="metric-card h-100">
+            <div class="metric-label">Pasangan jawaban–aspek</div>
+            <div class="metric-value">
+                {{ summary.get('mapped_answer_aspect_pairs', 0) }}
+            </div>
+            <div class="metric-note">
+                Hasil jawaban yang berhasil dipetakan
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3 col-6">
+        <div class="metric-card h-100">
+            <div class="metric-label">Jawaban tidak terpetakan</div>
+            <div class="metric-value">
+                {{ summary.get('unassigned_answers', 0) }}
+            </div>
+            <div class="metric-note">
+                Jawaban yang belum memperoleh aspek
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+{# =========================================================
+   DISTRIBUSI ASPEK DAN SENTIMEN
+   ========================================================= #}
+{% if aspect_counts or sentiment_counts %}
+
+<div class="section-head mb-3">
+    <div>
+        <h2>Hasil identifikasi dan sentimen</h2>
+        <p>
+            Distribusi pasangan jawaban–aspek dan hasil prediksi sentimen
+            dari model.
+        </p>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+
+    {% if aspect_counts %}
+    <div class="col-lg-6">
+        <div class="section-card h-100">
+
+            <h2>Aspek pembelajaran</h2>
+            <p class="text-muted small">
+                Jumlah pasangan jawaban–aspek yang dihasilkan melalui
+                pemetaan topik LDA.
+            </p>
+
+            {% set aspect_total = aspect_counts.values()|sum %}
+
+            {% for name, count in aspect_counts.items() %}
+            <div class="bar-row">
+                <div>
+                    <span>{{ name }}</span>
+                    <b>{{ count }}</b>
+                </div>
+
+                <div class="bar-track">
+                    <span style="width:{{ (count / aspect_total * 100) if aspect_total else 0 }}%"></span>
+                </div>
+            </div>
+            {% endfor %}
+
+            <div class="method-note mt-3">
+                <b>Cara membaca:</b>
+                Angka menunjukkan banyaknya pasangan jawaban–aspek,
+                bukan jumlah siswa yang memiliki aspek tersebut.
+            </div>
+
+        </div>
+    </div>
+    {% endif %}
+
+
+    {% if sentiment_counts %}
+    <div class="col-lg-6">
+        <div class="section-card h-100">
+
+            <h2>Prediksi sentimen</h2>
+            <p class="text-muted small">
+                Jumlah pasangan jawaban–aspek berdasarkan label prediksi
+                model SVM.
+            </p>
+
+            {% set sentiment_total = sentiment_counts.values()|sum %}
+
+            {% for name, count in sentiment_counts.items() %}
+            <div class="bar-row">
+                <div>
+                    <span>{{ name }}</span>
+                    <b>{{ count }}</b>
+                </div>
+
+                <div class="bar-track">
+                    <span style="width:{{ (count / sentiment_total * 100) if sentiment_total else 0 }}%"></span>
+                </div>
+            </div>
+            {% endfor %}
+
+            <div class="method-note mt-3">
+                <b>Cara membaca:</b>
+                Distribusi ini menunjukkan kecenderungan hasil prediksi
+                model, bukan tingkat akurasi atau performa klasifikasi.
+            </div>
+
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endif %}
+
+
+{# =========================================================
+   RINGKASAN TEKNIS
+   ========================================================= #}
+<div class="section-card mb-4">
+
+    <div class="section-head">
+        <div>
+            <h2>Informasi proses analisis</h2>
+            <p>
+                Rincian teknis mengenai data yang diproses dalam sesi ini.
+            </p>
+        </div>
+    </div>
+
+    <div class="summary-grid">
+
+        {% for key, value in summary.items() %}
+
+        <div>
+            <small>
+                {% if key == 'raw_rows' %}
+                    Jumlah jawaban mentah
+                {% elif key == 'rows' %}
+                    Jumlah baris data
+                {% elif key == 'mapped_answer_aspect_pairs' %}
+                    Pasangan jawaban–aspek
+                {% elif key == 'unassigned_answers' %}
+                    Jawaban tidak terpetakan
+                {% else %}
+                    {{ key.replace('_', ' ')|title }}
+                {% endif %}
+            </small>
+
+            <b>
+                {% if value is string or value is number %}
+                    {{ value }}
+                {% else %}
+                    {{ value|tojson }}
+                {% endif %}
+            </b>
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+
+{# =========================================================
+   PRATINJAU HASIL
+   ========================================================= #}
+{% if preview %}
+
+<div class="section-card">
+
+    <div class="section-head">
+        <div>
+            <h2>Pratinjau hasil analisis</h2>
+            <p>
+                Contoh pasangan jawaban–aspek yang dihasilkan oleh sistem.
+                Tabel ini menampilkan maksimal 12 baris pertama.
+            </p>
+        </div>
+
+        <span class="status-tag">PRATINJAU</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+
+            <thead>
+                <tr>
+                    {% for key in preview[0].keys() %}
+                    <th>{{ key.replace('_', ' ')|title }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for row in preview %}
+                <tr>
+                    {% for value in row.values() %}
+                    <td>{{ value if value is not none else '-' }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+</div>
+
+{% else %}
+
+<div class="section-card">
+    <div class="empty-state">
+        Belum ada pratinjau hasil yang dapat ditampilkan.
+    </div>
+</div>
+
+{% endif %}
+
+
+{# =========================================================
+   CATATAN INTERPRETASI
+   ========================================================= #}
+<div class="method-note mt-4">
+    <b>Catatan interpretasi hasil:</b>
+    Hasil pada halaman ini merupakan keluaran inferensi terhadap data
+    refleksi yang diunggah. Jumlah dan persentase prediksi sentimen
+    menggambarkan distribusi label yang diberikan oleh model SVM.
+    Nilai tersebut tidak dapat digunakan sebagai ukuran akurasi atau
+    performa model tanpa dibandingkan dengan label acuan pada data uji
+    yang sesuai dengan rancangan evaluasi penelitian.
+</div>
+
+{% endblock %}

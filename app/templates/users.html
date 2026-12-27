@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Pengelolaan Akun{% endblock %}
+{% block content %}
+
+<div class="page-heading">
+    <div>
+        <div class="eyebrow">KHUSUS ADMINISTRATOR</div>
+        <h1>Pengelolaan Akun</h1>
+        <p>Tambahkan akun guru, atur akses, atau hapus akun yang tidak lagi diperlukan.</p>
+    </div>
+</div>
+
+<section class="section-card mb-4">
+    <div class="section-head">
+        <div>
+            <h2>Tambah akun baru</h2>
+            <p class="mb-0">Buat akun untuk guru atau administrator lain.</p>
+        </div>
+        <span class="user-admin-icon"><i class="bi bi-person-plus"></i></span>
+    </div>
+
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3 align-items-end">
+            <div class="col-lg-3 col-md-6">
+                <label class="form-label">Nama pengguna</label>
+                <input class="form-control" name="username" placeholder="Contoh: guru_informatika" required>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <label class="form-label">Alamat email</label>
+                <input class="form-control" type="email" name="email" placeholder="nama@sekolah.sch.id" required>
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <label class="form-label">Peran</label>
+                <select class="form-select" name="role">
+                    <option value="guru">Guru</option>
+                    <option value="admin">Administrator</option>
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <label class="form-label">Kata sandi awal</label>
+                <input class="form-control" type="password" name="password"
+                       placeholder="Minimal 8 karakter" minlength="8" required>
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <button class="btn btn-primary w-100" type="submit">
+                    <i class="bi bi-plus-lg me-1"></i> Buat akun
+                </button>
+            </div>
+        </div>
+    </form>
+</section>
+
+<section class="section-card">
+    <div class="section-head">
+        <div>
+            <h2>Daftar akun</h2>
+            <p class="mb-0">Nonaktifkan akun untuk menghentikan akses tanpa menghilangkan riwayat analisis.</p>
+        </div>
+        <span class="user-count">{{ users|length }} akun</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Pengguna</th>
+                    <th>Peran</th>
+                    <th>Status akses</th>
+                    <th class="text-end">Tindakan</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for u in users %}
+                <tr>
+                    <td>
+                        <div class="user-table-name">{{ u.username }}</div>
+                        <div class="user-table-email">{{ u.email }}</div>
+                    </td>
+                    <td>{{ 'Administrator' if u.role == 'admin' else 'Guru' }}</td>
+                    <td>
+                        {% if u.is_active %}
+                            <span class="account-status active">Aktif</span>
+                        {% else %}
+                            <span class="account-status inactive">Nonaktif</span>
+                        {% endif %}
+                        {% if u.id == current_user.id %}
+                            <span class="text-muted small ms-1">· akun Anda</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="d-flex justify-content-end flex-wrap gap-2">
+                            {% if u.id != current_user.id %}
+                            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('main.edit_user', user_id=u.id) }}">
+                                <i class="bi bi-pencil-square me-1"></i> Edit
+                            </a>
+                            <form method="post" action="{{ url_for('main.toggle_user', user_id=u.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="btn btn-sm btn-outline-primary" type="submit">
+                                    {% if u.is_active %}
+                                        <i class="bi bi-person-slash me-1"></i> Nonaktifkan
+                                    {% else %}
+                                        <i class="bi bi-person-check me-1"></i> Aktifkan
+                                    {% endif %}
+                                </button>
+                            </form>
+
+                            <form method="post" action="{{ url_for('main.delete_user', user_id=u.id) }}"
+                                  onsubmit="return confirm('Hapus akun {{ u.username|e }}? Akun yang memiliki riwayat analisis tidak dapat dihapus.');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="btn btn-sm btn-outline-danger" type="submit">
+                                    <i class="bi bi-trash3 me-1"></i> Hapus
+                                </button>
+                            </form>
+                            {% else %}
+                                <span class="text-muted small">Akun yang sedang digunakan</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4" class="text-center text-muted py-4">Belum ada akun pengguna.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<div class="user-management-note mt-3">
+    <i class="bi bi-info-circle"></i>
+    <p>
+        Penghapusan akun hanya tersedia jika akun belum memiliki riwayat analisis.
+        Jika akun sudah pernah digunakan, nonaktifkan akun agar akses dihentikan
+        sementara riwayat analisis tetap tersimpan.
+    </p>
+</div>
+
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Edit Akun{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">ADMINISTRATOR</div><h1>Edit Akun</h1><p>Perbarui identitas, hak akses, atau kata sandi pengguna.</p></div><a class="btn btn-outline-secondary" href="{{ url_for('main.users') }}">Kembali</a></div>
+<div class="section-card">
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="row g-3">
+<div class="col-md-6"><label class="form-label">Username</label><input class="form-control" name="username" value="{{ user.username }}" required></div>
+<div class="col-md-6"><label class="form-label">Email</label><input class="form-control" type="email" name="email" value="{{ user.email }}" required></div>
+<div class="col-md-6"><label class="form-label">Peran</label><select class="form-select" name="role"><option value="guru" {% if user.role == 'guru' %}selected{% endif %}>Guru</option><option value="admin" {% if user.role == 'admin' %}selected{% endif %}>Administrator</option></select></div>
+<div class="col-md-6"><label class="form-label">Kata sandi baru (opsional)</label><input class="form-control" type="password" name="password" minlength="8" placeholder="Kosongkan jika tidak diubah"><div class="form-text">Minimal 8 karakter jika diisi.</div></div>
+</div>
+<button class="btn btn-primary mt-4" type="submit">Simpan perubahan</button>
+</form></div>
+{% endblock %}

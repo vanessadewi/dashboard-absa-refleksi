@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Edit Sesi{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">RIWAYAT ANALISIS</div><h1>Edit Nama Sesi</h1><p>Perubahan nama tidak mengubah data refleksi atau hasil model.</p></div><a class="btn btn-outline-secondary" href="{{ url_for('main.session_detail', session_id=session.id) }}">Kembali</a></div>
+<div class="section-card"><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label class="form-label">Nama sesi</label><input class="form-control" name="title" maxlength="180" value="{{ session.title }}" required><button class="btn btn-primary mt-3">Simpan</button></form></div>
+{% endblock %}
