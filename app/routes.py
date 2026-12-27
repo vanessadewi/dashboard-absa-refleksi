@@ -1,4 +1,3 @@
-
 from pathlib import Path
 from uuid import uuid4
 from functools import wraps
@@ -647,75 +646,39 @@ def session_detail(session_id):
 @bp.route("/sessions/<int:session_id>/recommendations")
 @login_required
 def recommendations(session_id):
+    """Build cautious, SVM-only recommendation drafts for one session."""
 
-    record = (
-        db.session.get(
-            AnalysisSession,
-            session_id,
-        )
-        or abort(404)
-    )
+    record = db.session.get(AnalysisSession, session_id) or abort(404)
 
     if not _can_view(record):
         abort(403)
 
     if record.status != "inferred":
-
         flash(
-            "Rekomendasi belum tersedia karena "
-            "inferensi LDA–SVM belum dijalankan.",
+            "Rekomendasi belum tersedia karena inferensi LDA–SVM belum dijalankan.",
             "warning",
         )
-
-        return redirect(
-            url_for(
-                "main.session_detail",
-                session_id=record.id,
-            )
-        )
+        return redirect(url_for("main.session_detail", session_id=record.id))
 
     try:
         with tempfile.TemporaryDirectory() as temp_dir:
-            result_path = get_file(record.storage_path, Path(temp_dir) / "results.csv")
+            result_path = get_file(
+                record.storage_path,
+                Path(temp_dir) / "results.csv",
+            )
             df = pd.read_csv(result_path)
-
     except Exception as exc:
+        current_app.logger.exception("Gagal membaca hasil untuk rekomendasi.")
+        flash(f"Hasil analisis tidak dapat dibaca: {exc}", "danger")
+        return redirect(url_for("main.session_detail", session_id=record.id))
 
-        current_app.logger.exception(
-            "Gagal membaca hasil untuk rekomendasi."
-        )
-
-        flash(
-            f"Hasil analisis tidak dapat dibaca: {exc}",
-            "danger",
-        )
-
-        return redirect(
-            url_for(
-                "main.session_detail",
-                session_id=record.id,
-            )
-        )
-
-    required = {
-        "Aspek",
-        "Prediksi_SVM",
-    }
-
+    required = {"Aspek", "Prediksi_SVM"}
     if not required.issubset(df.columns):
-
         flash(
-            "Kolom aspek atau prediksi sentimen "
-            "tidak tersedia pada hasil analisis.",
+            "Kolom aspek atau prediksi sentimen tidak tersedia pada hasil analisis.",
             "danger",
         )
-
-        return redirect(
-            url_for(
-                "main.session_detail",
-                session_id=record.id,
-            )
-        )
+        return redirect(url_for("main.session_detail", session_id=record.id))
 
     aspects = [
         "Respons Afektif terhadap Pembelajaran",
@@ -725,195 +688,155 @@ def recommendations(session_id):
         "Kolaborasi Siswa",
     ]
 
-    text_col = (
-        "Jawaban_Asli"
-        if "Jawaban_Asli" in df.columns
-        else (
-            "Konteks_Aspek"
-            if "Konteks_Aspek" in df.columns
-            else None
-        )
+    text_col = next(
+        (col for col in ("Jawaban_Asli", "Konteks_Aspek") if col in df.columns),
+        None,
     )
+
+    # Tindakan selalu spesifik terhadap aspek. Kelas mayoritas hanya digunakan
+    # untuk mendeskripsikan kecenderungan prediksi, bukan menentukan tindakan.
+    aspect_actions = {
+        "Respons Afektif terhadap Pembelajaran": (
+            "Tinjau contoh jawaban Positif dan Negatif untuk mengenali pengalaman "
+            "belajar yang disebut siswa, seperti ketertarikan, rasa bosan, atau "
+            "kenyamanan mengikuti kegiatan. Guru dapat menggunakan refleksi terbuka "
+            "atau diskusi singkat untuk menggali konteksnya, kemudian mempertimbangkan "
+            "variasi aktivitas yang relevan dengan kebutuhan kelas."
+        ),
+        "Pemahaman Materi Informatika": (
+            "Periksa jawaban dari kedua kelas prediksi untuk mengidentifikasi konsep "
+            "yang disebut telah dipahami maupun yang masih membingungkan. Guru dapat "
+            "mempertimbangkan contoh konkret, demonstrasi, latihan bertahap, dan "
+            "pertanyaan pemeriksaan pemahaman sebelum melanjutkan ke materi berikutnya."
+        ),
+        "Faktor Pendukung dan Penghambat Pembelajaran": (
+            "Tinjau isi jawaban untuk memastikan faktor yang benar-benar disebut siswa, "
+            "misalnya kondisi kelas, waktu, perangkat, fasilitas, atau sumber belajar. "
+            "Tindak lanjut dapat diarahkan pada faktor yang muncul dalam jawaban; jangan "
+            "mengasumsikan hambatan tertentu apabila tidak dinyatakan oleh siswa."
+        ),
+        "Kejelasan Penyampaian Materi": (
+            "Periksa jawaban untuk menemukan bagian penyampaian yang disebut siswa, "
+            "seperti tempo penjelasan, kejelasan instruksi, urutan materi, atau penggunaan "
+            "media. Guru dapat mempertimbangkan penyesuaian tempo, jeda untuk mencatat "
+            "dan bertanya, pengulangan konsep penting, atau demonstrasi bertahap sesuai "
+            "konteks jawaban."
+        ),
+        "Kolaborasi Siswa": (
+            "Tinjau jawaban untuk mengidentifikasi pengalaman siswa terkait diskusi, "
+            "pembagian tugas, komunikasi, dan partisipasi anggota kelompok. Guru dapat "
+            "mempertimbangkan pembagian peran yang jelas, target kontribusi individu, "
+            "serta refleksi singkat setelah kegiatan kelompok apabila hal tersebut "
+            "sesuai dengan kendala yang ditemukan."
+        ),
+    }
 
     cards = []
 
-    for aspect in aspects:
-
-        subset = df[
-            df["Aspek"].astype(str).str.strip() == aspect
+    for aspect_index, aspect in enumerate(aspects):
+        subset = df.loc[
+            df["Aspek"].astype(str).str.strip().eq(aspect)
         ].copy()
 
         labels = (
             subset["Prediksi_SVM"]
-            .fillna("Tidak tersedia")
+            .fillna("")
             .astype(str)
             .str.strip()
-            .str.title()
+            .str.casefold()
+            .map({"positif": "Positif", "negatif": "Negatif"})
         )
 
-        counts = labels.value_counts().to_dict()
-
-        total = int(len(subset))
-
-        positive = int(counts.get("Positif", 0))
-        negative = int(counts.get("Negatif", 0))
-        # Model penelitian adalah klasifikasi biner. Jangan menampilkan
-        # Netral sebagai keluaran SVM; label di luar dua kelas ditandai.
-        valid_labels = {"Positif", "Negatif"}
         unexpected_labels = sorted(
-            label for label in counts
-            if label not in valid_labels and label != "Tidak Tersedia"
+            str(value).strip()
+            for value in subset.loc[labels.isna(), "Prediksi_SVM"].dropna().unique()
+            if str(value).strip()
         )
         if unexpected_labels:
             flash(
                 "Hasil memuat label di luar kelas SVM biner (Positif/Negatif): "
                 + ", ".join(unexpected_labels)
-                + ". Periksa ulang artefak model dan hasil inferensi.",
+                + ". Periksa hasil inferensi sebelum menggunakan rekomendasi.",
                 "danger",
             )
-            return redirect(
-                url_for("main.session_detail", session_id=record.id)
-            )
+            return redirect(url_for("main.session_detail", session_id=record.id))
 
-        evidence = []
+        total = int(len(subset))
+        positive = int(labels.eq("Positif").sum())
+        negative = int(labels.eq("Negatif").sum())
+        classified_total = positive + negative
 
-        if text_col and total:
-            # Contoh dibatasi dan dipisahkan menurut kelas prediksi agar
-            # halaman tidak hanya menampilkan satu polaritas.
-            for label in ["Negatif", "Positif"]:
-                samples = (
-                    subset.loc[labels.eq(label), text_col]
-                    .dropna()
-                    .astype(str)
-                )
-                class_evidence = []
-                for value in samples:
-                    value = value.strip()
-                    if value and value not in evidence and value not in class_evidence:
-                        class_evidence.append(value[:360])
-                    if len(class_evidence) >= 2:
-                        break
-                evidence.extend(class_evidence)
+        if classified_total:
+            positive_pct = positive / classified_total * 100
+            negative_pct = negative / classified_total * 100
+        else:
+            positive_pct = negative_pct = 0.0
 
         if total == 0:
-
+            rationale = (
+                "Belum ditemukan pasangan jawaban–aspek untuk aspek ini pada sesi "
+                "analisis yang sedang ditinjau."
+            )
             recommendation = (
-                "Belum ada pasangan jawaban–aspek pada data ini. "
-                "Periksa kembali pemetaan topik dan kumpulkan "
-                "refleksi yang relevan sebelum menyusun rekomendasi."
+                "Belum ada dasar dari hasil inferensi untuk menyusun draf tindakan. "
+                "Periksa kembali data refleksi dan hasil pemetaan aspek."
             )
-
-            rationale = (
-                "Tidak ditemukan data untuk aspek ini "
-                "pada hasil inferensi."
-            )
-
-        elif negative > positive:
-
-            recommendation = {
-
-                "Respons Afektif terhadap Pembelajaran": (
-                    "Tinjau pengalaman belajar yang memunculkan "
-                    "respons negatif melalui refleksi terbuka atau "
-                    "diskusi kelas. Gunakan temuan tersebut untuk "
-                    "menyesuaikan aktivitas pembelajaran dan "
-                    "dukungan kelas, lalu pantau perubahan respons "
-                    "pada pertemuan berikutnya."
-                ),
-
-                "Pemahaman Materi Informatika": (
-                    "Identifikasi materi atau konsep yang paling "
-                    "sering dirasakan sulit melalui pemeriksaan "
-                    "jawaban siswa. Pertimbangkan penjelasan "
-                    "bertahap, contoh konkret, latihan berjenjang, "
-                    "dan pemeriksaan pemahaman singkat sebelum "
-                    "berpindah materi."
-                ),
-
-                "Faktor Pendukung dan Penghambat Pembelajaran": (
-                    "Telusuri hambatan yang disebut siswa, misalnya "
-                    "akses, perangkat, waktu, atau kondisi belajar, "
-                    "tanpa mengasumsikan penyebab yang belum "
-                    "dinyatakan. Prioritaskan hambatan yang paling "
-                    "sering muncul dan evaluasi dukungan yang dapat "
-                    "disediakan sekolah atau guru."
-                ),
-
-                "Kejelasan Penyampaian Materi": (
-                    "Periksa bagian penyampaian yang dinilai kurang "
-                    "jelas berdasarkan jawaban siswa. Pertimbangkan "
-                    "penyusunan ulang urutan penjelasan, demonstrasi "
-                    "langkah demi langkah, serta jeda untuk "
-                    "pertanyaan dan umpan balik."
-                ),
-
-                "Kolaborasi Siswa": (
-                    "Gali kendala kerja kelompok yang dialami siswa, "
-                    "termasuk pembagian tugas dan partisipasi anggota. "
-                    "Coba tetapkan peran yang jelas, target kontribusi "
-                    "individu, dan refleksi singkat setelah kegiatan "
-                    "kolaboratif."
-                ),
-
-            }[aspect]
-
-            rationale = (
-                "Prediksi negatif lebih banyak daripada prediksi "
-                "positif pada aspek ini; temuan perlu ditinjau "
-                "melalui jawaban asli."
-            )
-
         elif positive > negative:
-
-            recommendation = (
-                "Pertahankan praktik pembelajaran yang dinilai "
-                "positif, lalu identifikasi unsur spesifik yang "
-                "paling membantu siswa dari jawaban asli. Praktik "
-                "tersebut dapat diuji pada pertemuan berikutnya "
-                "dan disesuaikan dengan siswa yang masih mengalami "
-                "kesulitan."
-            )
-
             rationale = (
-                "Prediksi positif lebih banyak daripada prediksi "
-                "negatif; data ini menunjukkan kecenderungan, "
-                "bukan bukti bahwa seluruh kebutuhan siswa "
-                "telah terpenuhi."
+                f"Prediksi Positif lebih banyak ({positive}; {positive_pct:.1f}%) "
+                f"daripada prediksi Negatif ({negative}; {negative_pct:.1f}%). "
+                "Ini hanya menggambarkan kecenderungan label yang dihasilkan SVM, "
+                "bukan ukuran kepuasan, pemahaman, atau keberhasilan pembelajaran."
             )
-
+            recommendation = aspect_actions[aspect]
+        elif negative > positive:
+            rationale = (
+                f"Prediksi Negatif lebih banyak ({negative}; {negative_pct:.1f}%) "
+                f"daripada prediksi Positif ({positive}; {positive_pct:.1f}%). "
+                "Kecenderungan ini dapat digunakan untuk menentukan jawaban yang "
+                "perlu ditinjau, tetapi tidak membuktikan adanya masalah atau "
+                "penyebab tertentu dalam pembelajaran."
+            )
+            recommendation = aspect_actions[aspect]
         else:
-
-            recommendation = (
-                "Periksa variasi pengalaman siswa karena prediksi "
-                "positif dan negatif belum menunjukkan kecenderungan "
-                "yang dominan. Gunakan pertanyaan tindak lanjut "
-                "untuk membedakan bagian pembelajaran yang sudah "
-                "berjalan baik dan bagian yang masih perlu diperbaiki."
-            )
-
             rationale = (
-                "Prediksi positif dan negatif berimbang atau tidak "
-                "cukup untuk menentukan kecenderungan yang dominan."
+                f"Jumlah prediksi Positif dan Negatif sama-sama {positive} "
+                f"({positive_pct:.1f}% masing-masing). Hasil ini menunjukkan "
+                "kecenderungan campuran dan tidak cukup untuk menetapkan kondisi "
+                "pembelajaran hanya dari distribusi sentimen."
             )
+            recommendation = aspect_actions[aspect]
+
+        evidence = []
+        if text_col and total:
+            # Pemilihan deterministik dan seimbang: maksimal dua contoh per kelas.
+            # Ini bukan pemilihan bukti yang telah diverifikasi secara manual.
+            for label_index, label in enumerate(("Negatif", "Positif")):
+                candidates = subset.loc[labels.eq(label), [text_col]].copy()
+                candidates[text_col] = candidates[text_col].fillna("").astype(str).str.strip()
+                candidates = candidates.loc[candidates[text_col].ne("")]
+                candidates = candidates.drop_duplicates(subset=[text_col])
+                if not candidates.empty:
+                    selected = candidates.sample(
+                        n=min(2, len(candidates)),
+                        random_state=42 + aspect_index * 10 + label_index,
+                    )
+                    for value in selected[text_col].tolist():
+                        evidence.append({
+                            "label": label,
+                            "text": value[:600],
+                        })
 
         cards.append({
-
             "aspect": aspect,
-
             "total": total,
-
             "positive": positive,
-
             "negative": negative,
-
-            "unexpected_labels": unexpected_labels,
-
+            "positive_pct": positive_pct,
+            "negative_pct": negative_pct,
             "recommendation": recommendation,
-
             "rationale": rationale,
-
             "evidence": evidence,
-
         })
 
     return render_template(
